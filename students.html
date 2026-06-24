@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Data Santri - TPA{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-3 no-print">
+    <h2 class="m-0">Data Santri/Santriwati</h2>
+    <div>
+        <a href="{{ url_for('register') }}" class="btn btn-success">+ Daftar Baru</a>
+        <a href="{{ url_for('print_cards') }}" class="btn btn-primary">🖨️ Print Kartu</a>
+    </div>
+</div>
+
+<div class="card table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 8%">NO</th>
+                <th>NAMA SANTRI</th>
+                <th style="width: 15%">JENIS KELAMIN</th>
+                <th style="width: 20%">BARCODE</th>
+                <th style="width: 15%">AKSI</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in students %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td>{{ student.name }}</td>
+                <td class="text-center">{{ student.gender }}</td>
+                <td class="text-center">{{ student.barcode }}</td>
+                <td class="text-center">
+                    <form method="POST" action="{{ url_for('delete_student', id=student.id) }}" style="display: inline;" onsubmit="return confirm('Yakin hapus {{ student.name }}?');">
+                        <button type="submit" class="btn btn-danger">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center" style="padding: 30px;">
+                    Belum ada data santri. <a href="{{ url_for('register') }}">Daftarkan sekarang</a>.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

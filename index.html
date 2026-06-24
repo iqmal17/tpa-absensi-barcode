@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Rekap Absensi - TPA{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-3 no-print">
+    <h2 class="m-0">Rekap Absensi Mingguan</h2>
+    <div>
+        <a href="?date={{ prev_week }}" class="btn btn-outline">← Minggu Lalu</a>
+        <a href="?date={{ next_week }}" class="btn btn-outline">Minggu Depan →</a>
+    </div>
+</div>
+
+<div class="card no-print">
+    <form method="GET" action="{{ url_for('index') }}" class="row">
+        <div class="col">
+            <label class="form-label">Pilih Tanggal</label>
+            <input type="date" name="date" class="form-control" value="{{ selected_date.strftime('%Y-%m-%d') }}">
+        </div>
+        <div class="col">
+            <button type="submit" class="btn btn-success">Tampilkan</button>
+        </div>
+        <div class="col text-end">
+            <a href="{{ url_for('download_excel', date=selected_date.strftime('%Y-%m-%d')) }}" class="btn btn-warning">
+                📥 Download Excel
+            </a>
+            <a href="{{ url_for('scan') }}" class="btn btn-primary">📷 Scan Absensi</a>
+        </div>
+    </form>
+</div>
+
+<div class="card table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 5%">NO</th>
+                <th style="width: 30%">NAMA SANTRI</th>
+                <th style="width: 15%">JENIS KELAMIN</th>
+                {% for hari, date in week_info %}
+                    <th class="text-center day-header">{{ hari }}<br><small>{{ date.strftime('%d') }}</small></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% if data %}
+                {% for row in data %}
+                <tr>
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td>{{ row.student.name }}</td>
+                    <td class="text-center">{{ row.student.gender }}</td>
+                    {% for day in row.days %}
+                    <td class="text-center">{{ day.status if day.status else '-' }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="10" class="text-center" style="padding: 30px;">
+                        Belum ada data santri. <a href="{{ url_for('register') }}">Daftarkan santri</a> dan <a href="{{ url_for('scan') }}">scan kartu</a>.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<div class="mt-3 no-print">
+    <strong>Keterangan:</strong>
+    <span class="badge badge-green">H = Hadir</span>
+</div>
+{% endblock %}

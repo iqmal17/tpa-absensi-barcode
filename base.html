@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Absensi Barcode TPA{% endblock %}</title>
+    <style>
+        :root { --green: #009A4B; --yellow: #FFD700; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; background: #f5f6f8; color: #333;
+        }
+        nav {
+            background: var(--green); color: white; padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); flex-wrap: wrap; gap: 10px;
+        }
+        nav .brand { font-weight: bold; font-size: 1.2rem; text-decoration: none; color: white; }
+        nav .links a { color: white; text-decoration: none; margin-left: 12px; padding: 6px 10px; border-radius: 4px; font-size: 0.95rem; }
+        nav .links a:hover, nav .links a.active { background: rgba(255,255,255,0.2); }
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .btn {
+            display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none;
+            border: none; cursor: pointer; font-size: 1rem; font-weight: 500;
+        }
+        .btn-success { background: var(--green); color: white; }
+        .btn-warning { background: var(--yellow); color: #000; }
+        .btn-outline { background: white; color: var(--green); border: 1px solid var(--green); }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-primary { background: #0d6efd; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .form-control, .form-select {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 1rem;
+        }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .row { display: flex; flex-wrap: wrap; gap: 15px; align-items: end; }
+        .col { flex: 1; min-width: 200px; }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .mt-3 { margin-top: 15px; }
+        .mb-3 { margin-bottom: 15px; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .status-msg { padding: 15px; border-radius: 8px; margin-top: 15px; text-align: center; font-weight: 500; }
+        .status-info { background: #cff4fc; color: #055160; }
+        .status-success { background: #d1e7dd; color: #0f5132; }
+        .status-error { background: #f8d7da; color: #842029; }
+        .status-loading { background: #fff3cd; color: #664d03; }
+        .alert { padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+        .alert-success { background: #d1e7dd; color: #0f5132; }
+        .alert-danger { background: #f8d7da; color: #842029; }
+        .scanner-container { width: 100%; max-width: 500px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
+        .qr-card {
+            display: inline-block; border: 2px solid #000; border-radius: 8px; padding: 15px;
+            margin: 10px; text-align: center; width: 180px; background: white;
+        }
+        .qr-card img { width: 100%; height: auto; }
+        .qr-card .name { font-weight: bold; font-size: 0.9rem; margin-top: 8px; word-break: break-word; }
+        .qr-card .code { font-size: 0.8rem; color: #666; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #dee2e6; padding: 10px; text-align: left; }
+        th { background: var(--green); color: white; }
+        .day-header { background: var(--yellow) !important; color: #000 !important; text-align: center; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; margin-right: 5px; }
+        .badge-green { background: #d1e7dd; color: #0f5132; }
+        .badge-yellow { background: #fff3cd; color: #664d03; }
+        .print-only { display: none; }
+        @media print {
+            nav, .no-print { display: none !important; }
+            .print-only { display: block; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+        @media (max-width: 768px) {
+            .row { flex-direction: column; align-items: stretch; }
+            nav { flex-direction: column; align-items: flex-start; }
+            .text-end { text-align: left; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="no-print">
+        <a class="brand" href="{{ url_for('index') }}">📷 Absensi Barcode TPA</a>
+        <div class="links">
+            <a href="{{ url_for('scan') }}" class="{% if request.endpoint == 'scan' %}active{% endif %}">Scan</a>
+            <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Rekap</a>
+            <a href="{{ url_for('register') }}" class="{% if request.endpoint == 'register' %}active{% endif %}">Daftar</a>
+            <a href="{{ url_for('students') }}" class="{% if request.endpoint == 'students' %}active{% endif %}">Santri</a>
+            <a href="{{ url_for('print_cards') }}" class="{% if request.endpoint == 'print_cards' %}active{% endif %}">Kartu</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    {% block scripts %}{% endblock %}
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a10b8ddaade85f52',t:'MTc4MjMwMjIzNw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Scan Barcode - TPA{% endblock %}
+
+{% block content %}
+<div class="text-center mb-3">
+    <h2>Scan Kartu Santri</h2>
+    <p>Arahkan kamera HP ke QR code kartu santri</p>
+</div>
+
+<div class="card">
+    <div class="row mb-3">
+        <div class="col">
+            <label class="form-label">Tanggal Absensi</label>
+            <input type="date" id="date" class="form-control" value="{{ request.args.get('date', '') or '' }}">
+        </div>
+    </div>
+
+    <div class="scanner-container" id="reader"></div>
+
+    <div id="status" class="status-msg status-info">
+        Klik "Mulai Scan" untuk menyalakan kamera.
+    </div>
+
+    <div id="result" class="mt-3" style="display: none;"></div>
+
+    <div class="text-center mt-3">
+        <button id="btnStart" class="btn btn-success" onclick="startScan()">📷 Mulai Scan</button>
+        <button id="btnStop" class="btn btn-danger" onclick="stopScan()" disabled>⏹️ Stop</button>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Petunjuk:</h3>
+    <ol>
+        <li>Klik "Mulai Scan" dan izinkan akses kamera.</li>
+        <li>Arahkan kamera ke QR code pada kartu santri.</li>
+        <li>Tunggu nama santri muncul dan absensi tersimpan.</li>
+        <li>Ulangi untuk santri berikutnya.</li>
+    </ol>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let html5QrCode;
+    let btnStart = document.getElementById('btnStart');
+    let btnStop = document.getElementById('btnStop');
+    let statusDiv = document.getElementById('status');
+    let resultDiv = document.getElementById('result');
+    let lastScan = '';
+    let lastScanTime = 0;
+
+    function setStatus(msg, type) {
+        statusDiv.className = 'status-msg status-' + type;
+        statusDiv.textContent = msg;
+    }
+
+    function getDate() {
+        let d = document.getElementById('date').value;
+        return d ? d : new Date().toISOString().split('T')[0];
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // Cegah scan berulang dalam 3 detik
+        let now = Date.now();
+        if (decodedText === lastScan && now - lastScanTime < 3000) {
+            return;
+        }
+        lastScan = decodedText;
+        lastScanTime = now;
+
+        setStatus('Barcode terbaca: ' + decodedText + '. Memproses...', 'loading');
+        submitAttendance(decodedText);
+    }
+
+    function onScanFailure(error) {
+        // Tidak perlu tampilkan error setiap saat, karena scan terus berjalan
+    }
+
+    async function startScan() {
+        try {
+            setStatus('Menyalakan kamera...', 'loading');
+            html5QrCode = new Html5Qrcode("reader");
+            await html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                onScanSuccess,
+                onScanFailure
+            );
+            btnStart.disabled = true;
+            btnStop.disabled = false;
+            setStatus('Kamera aktif. Arahkan ke QR code kartu santri.', 'success');
+        } catch (e) {
+            console.error(e);
+            setStatus('Gagal mengakses kamera: ' + e.message, 'error');
+        }
+    }
+
+    async function stopScan() {
+        if (html5QrCode) {
+            await html5QrCode.stop();
+            html5QrCode = null;
+        }
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        setStatus('Kamera dimatikan.', 'info');
+    }
+
+    async function submitAttendance(barcode) {
+        try {
+            let response = await fetch("{{ url_for('api_scan') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ barcode: barcode, date: getDate() })
+            });
+            let data = await response.json();
+            if (data.success) {
+                resultDiv.innerHTML = '<div class="status-msg status-success">✅ ' + data.student.name + ' (' + data.student.gender + ') berhasil absen</div>';
+                resultDiv.style.display = 'block';
+                setStatus('Absensi berhasil disimpan.', 'success');
+            } else {
+                setStatus('Gagal: ' + data.message, 'error');
+                resultDiv.innerHTML = '<div class="status-msg status-error">❌ ' + data.message + '</div>';
+                resultDiv.style.display = 'block';
+            }
+        } catch (e) {
+            setStatus('Gagal mengirim data: ' + e.message, 'error');
+        }
+    }
+
+    // Set tanggal default hari ini
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

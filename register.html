@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Daftar Santri - TPA{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-3">
+    <h2 class="m-0">Daftar Santri Baru</h2>
+    <a href="{{ url_for('students') }}" class="btn btn-outline">Lihat Data Santri</a>
+</div>
+
+<div class="card">
+    <div class="row mb-3">
+        <div class="col">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" id="name" class="form-control" placeholder="Contoh: MUH. FAIZ" required>
+        </div>
+        <div class="col">
+            <label class="form-label">Jenis Kelamin</label>
+            <select id="gender" class="form-select" required>
+                <option value="">Pilih</option>
+                <option value="LAKI-LAKI">LAKI-LAKI</option>
+                <option value="PEREMPUAN">PEREMPUAN</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <button id="btnRegister" class="btn btn-success" onclick="registerStudent()">➕ Daftarkan & Buat Kartu</button>
+    </div>
+
+    <div id="status" class="status-msg status-info mt-3">
+        Isi nama dan jenis kelamin, lalu klik tombol daftar.
+    </div>
+</div>
+
+<div class="card" id="cardResult" style="display: none;">
+    <h3 class="text-center">Kartu Santri</h3>
+    <div class="text-center">
+        <div id="qrContainer"></div>
+        <p class="mt-3">Kartu ini bisa di-print atau di-screenshot.</p>
+        <button class="btn btn-primary" onclick="window.location.reload()">Daftar Santri Lain</button>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Cara Mendaftarkan Santri:</h3>
+    <ol>
+        <li>Isi nama dan jenis kelamin santri.</li>
+        <li>Klik "Daftarkan & Buat Kartu".</li>
+        <li>Sistem akan membuat QR code unik untuk santri tersebut.</li>
+        <li>Print/screenshot kartu yang muncul.</li>
+        <li>Berikan kartu kepada santri untuk dibawa saat absensi.</li>
+    </ol>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function setStatus(msg, type) {
+        let statusDiv = document.getElementById('status');
+        statusDiv.className = 'status-msg status-' + type;
+        statusDiv.textContent = msg;
+    }
+
+    async function registerStudent() {
+        let name = document.getElementById('name').value.trim().toUpperCase();
+        let gender = document.getElementById('gender').value;
+
+        if (!name || !gender) {
+            setStatus('Nama dan jenis kelamin harus diisi.', 'error');
+            return;
+        }
+
+        let btn = document.getElementById('btnRegister');
+        btn.disabled = true;
+        setStatus('Mendaftarkan santri...', 'loading');
+
+        try {
+            let response = await fetch("{{ url_for('api_register') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, gender: gender })
+            });
+            let data = await response.json();
+            if (data.success) {
+                setStatus('✅ ' + name + ' berhasil didaftarkan.', 'success');
+                showCard(data);
+            } else {
+                setStatus('Gagal: ' + data.message, 'error');
+                btn.disabled = false;
+            }
+        } catch (e) {
+            setStatus('Gagal mengirim data: ' + e.message, 'error');
+            btn.disabled = false;
+        }
+    }
+
+    function showCard(data) {
+        let cardResult = document.getElementById('cardResult');
+        let qrContainer = document.getElementById('qrContainer');
+        let baseUrl = window.location.origin;
+        let qrUrl = baseUrl + data.qr_url;
+
+        qrContainer.innerHTML = `
+            <div class="qr-card">
+                <img src="${qrUrl}" alt="QR Code">
+                <div class="name">${data.student_name || document.getElementById('name').value.toUpperCase()}</div>
+                <div class="code">${data.barcode}</div>
+            </div>
+        `;
+        cardResult.style.display = 'block';
+        cardResult.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+{% endblock %}

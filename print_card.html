@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Print Kartu - TPA{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-3 no-print">
+    <h2 class="m-0">Kartu Santri</h2>
+    <div>
+        <a href="{{ url_for('register') }}" class="btn btn-success">+ Daftar Baru</a>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Print</button>
+    </div>
+</div>
+
+<div class="card">
+    <p class="no-print">Print halaman ini, lalu potong kartu-kartu di bawah dan berikan kepada santri.</p>
+
+    <div style="text-align: center;">
+        {% for student in students %}
+        <div class="qr-card">
+            <img src="{{ url_for('static', filename='qrcodes/qr_' + student.id|string + '.png') }}" alt="QR {{ student.name }}">
+            <div class="name">{{ student.name }}</div>
+            <div class="code">{{ student.barcode }}</div>
+        </div>
+        {% else %}
+        <p>Belum ada santri. <a href="{{ url_for('register') }}">Daftarkan dulu</a>.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
